@@ -1,0 +1,116 @@
+# Business metadata that MetricFlow does not hold: synonyms, certified defaults, valid ranges, versions.
+# Metric logic lives in dbt/models/semantic/.
+layer_version: 1
+
+# Friendly dimension name -> MetricFlow group-by name
+dimensions:
+  month: metric_time__month
+  quarter: metric_time__quarter
+  year: metric_time__year
+  customer_state: sales_order__customer_state
+  order_status: sales_order__order_status
+  category: order_item__category
+  seller_id: order_item__seller_id
+  seller_state: order_item__seller_state
+  payment_type: payment__payment_type
+
+dimension_sets:
+  order: &order [month, quarter, year, customer_state, order_status]
+  item: &item [month, quarter, year, customer_state, order_status, category, seller_id, seller_state]
+  payment: &payment [month, quarter, year, customer_state, order_status, payment_type]
+
+metrics:
+  revenue_net:
+    version: 1
+    unit: BRL
+    valid_range: [0, 20000000]
+    definition: Sum of item prices, excluding freight, for orders of every status.
+    synonyms: [revenue, net revenue, sales, GMV, turnover, product sales]
+    dimensions: *item
+  revenue_gross:
+    version: 1
+    unit: BRL
+    valid_range: [0, 25000000]
+    definition: Sum of item price plus freight, for orders of every status.
+    synonyms: [gross revenue, sales including freight]
+    dimensions: *item
+  payment_value:
+    version: 1
+    unit: BRL
+    valid_range: [0, 25000000]
+    definition: Sum of customer payments, for orders of every status.
+    synonyms: [amount paid, payments]
+    dimensions: *payment
+  items_sold:
+    version: 1
+    unit: items
+    valid_range: [0, 150000]
+    definition: Number of order item lines, for orders of every status.
+    synonyms: [units sold, item count]
+    dimensions: *item
+  orders_placed:
+    version: 1
+    unit: orders
+    valid_range: [0, 150000]
+    definition: Number of orders of every status, including canceled and unavailable.
+    synonyms: [all orders, orders of any status]
+    dimensions: *order
+  order_count:
+    version: 1
+    unit: orders
+    valid_range: [0, 150000]
+    definition: Number of orders, excluding canceled and unavailable.
+    synonyms: [orders, number of orders, purchases, transactions]
+    dimensions: *order
+  orders_by_payment:
+    version: 1
+    unit: orders
+    valid_range: [0, 150000]
+    definition: Distinct orders using a payment type, excluding canceled and unavailable.
+    synonyms: [orders paid by]
+    dimensions: *payment
+  unique_customers:
+    version: 1
+    unit: customers
+    valid_range: [0, 150000]
+    definition: Distinct customer_unique_id with at least one order of any status.
+    synonyms: [customers, buyers, shoppers, clients]
+    dimensions: *order
+  avg_order_value:
+    version: 1
+    unit: BRL
+    valid_range: [0, 15000]
+    definition: Item price divided by order count, both excluding canceled and unavailable orders.
+    synonyms: [AOV, average basket, average ticket]
+    dimensions: *order
+  avg_delivery_days:
+    version: 1
+    unit: days
+    valid_range: [0, 250]
+    definition: Average days from purchase to delivery to the customer, delivered orders only.
+    synonyms: [delivery time, shipping time, lead time]
+    dimensions: [month, quarter, year, customer_state]
+  late_delivery_rate:
+    version: 1
+    unit: percent
+    valid_range: [0, 100]
+    definition: Percent of delivered orders that arrived on a later date than the estimated date.
+    synonyms: [late delivery, late rate, delayed orders]
+    dimensions: [month, quarter, year, customer_state]
+  avg_review_score:
+    version: 1
+    unit: score (1-5)
+    valid_range: [1, 5]
+    definition: Average score of the latest review per order, for orders of every status.
+    synonyms: [review score, rating, satisfaction score, CSAT]
+    dimensions: *order
+
+# Certified default for each ambiguous business term
+certified_defaults:
+  revenue: {metric: revenue_net, alternatives: [revenue_gross, payment_value]}
+  orders: {metric: order_count, alternatives: [orders_placed]}
+  customers: {metric: unique_customers, alternatives: [customer_id count]}
+  delivery time: {metric: avg_delivery_days, alternatives: [from approval, from carrier handoff]}
+  late delivery: {metric: late_delivery_rate, alternatives: [by timestamp, seller shipped late]}
+  review score: {metric: avg_review_score, alternatives: [every review row, delivered orders only]}
+  state: {dimension: customer_state, alternatives: [seller_state]}

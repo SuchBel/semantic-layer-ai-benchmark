@@ -1,0 +1,63 @@
+models:
+  - name: metricflow_time_spine
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+
+semantic_models:
+  - name: orders
+    model: ref('fct_orders')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: sales_order, type: primary, expr: order_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: order_status, type: categorical}
+      - {name: customer_state, type: categorical}
+    measures:
+      - {name: m_orders, agg: sum, expr: "1"}
+      - {name: m_unique_customers, agg: count_distinct, expr: customer_unique_id}
+      - {name: m_review_score, agg: average, expr: review_score}
+
+  - name: order_items
+    model: ref('fct_order_items')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: order_item, type: primary, expr: order_item_key}
+      - {name: sales_order, type: foreign, expr: order_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: category, type: categorical}
+      - {name: seller_id, type: categorical}
+      - {name: seller_state, type: categorical}
+    measures:
+      - {name: m_item_price, agg: sum, expr: price}
+      - {name: m_item_price_freight, agg: sum, expr: price + freight_value}
+      - {name: m_items, agg: sum, expr: "1"}
+
+  - name: payments
+    model: ref('fct_payments')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: payment, type: primary, expr: payment_key}
+      - {name: sales_order, type: foreign, expr: order_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: payment_type, type: categorical}
+    measures:
+      - {name: m_payment_value, agg: sum, expr: payment_value}
+      - {name: m_paying_orders, agg: count_distinct, expr: order_id}
+
+  - name: delivery
+    model: ref('fct_delivery')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: delivery, type: primary, expr: order_id}
+      - {name: sales_order, type: foreign, expr: order_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+    measures:
+      - {name: m_delivery_days, agg: average, expr: days_from_purchase}
+      - {name: m_late_pct, agg: average, expr: "case when is_late_by_date then 100.0 else 0.0 end"}

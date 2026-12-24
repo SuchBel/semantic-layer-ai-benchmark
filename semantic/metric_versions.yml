@@ -1,0 +1,6 @@
+# Append-only history of certified definitions.
+history:
+  - metric: all
+    version: 1
+    date: "2026-12-23"
+    change: Initial certified definitions.

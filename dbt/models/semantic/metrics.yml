@@ -1,0 +1,60 @@
+# Certified metric definitions. Changing one means bumping its version in semantic/catalog.yml
+# and adding an entry to semantic/metric_versions.yml.
+metrics:
+  - name: revenue_net
+    label: Net revenue
+    type: simple
+    type_params: {measure: m_item_price}
+  - name: revenue_gross
+    label: Gross revenue
+    type: simple
+    type_params: {measure: m_item_price_freight}
+  - name: payment_value
+    label: Payment value
+    type: simple
+    type_params: {measure: m_payment_value}
+  - name: items_sold
+    label: Items sold
+    type: simple
+    type_params: {measure: m_items}
+  - name: orders_placed
+    label: Orders placed (every status)
+    type: simple
+    type_params: {measure: m_orders}
+  - name: order_count
+    label: Orders
+    type: simple
+    type_params: {measure: m_orders}
+    filter: |
+      {{ Dimension('sales_order__order_status') }} not in ('canceled', 'unavailable')
+  - name: orders_by_payment
+    label: Orders using a payment type
+    type: simple
+    type_params: {measure: m_paying_orders}
+    filter: |
+      {{ Dimension('sales_order__order_status') }} not in ('canceled', 'unavailable')
+  - name: unique_customers
+    label: Unique customers
+    type: simple
+    type_params: {measure: m_unique_customers}
+  - name: avg_order_value
+    label: Average order value
+    type: ratio
+    type_params:
+      numerator:
+        name: revenue_net
+        filter: |
+          {{ Dimension('sales_order__order_status') }} not in ('canceled', 'unavailable')
+      denominator: {name: order_count}
+  - name: avg_delivery_days
+    label: Average delivery days
+    type: simple
+    type_params: {measure: m_delivery_days}
+  - name: late_delivery_rate
+    label: Late delivery rate (percent)
+    type: simple
+    type_params: {measure: m_late_pct}
+  - name: avg_review_score
+    label: Average review score
+    type: simple
+    type_params: {measure: m_review_score}
