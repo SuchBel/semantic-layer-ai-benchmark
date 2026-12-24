@@ -106,14 +106,21 @@ Not run yet. The report will label wrong answers by cause (wrong join, metric de
 
 Needs Windows, Python 3.12 and Git.
 
-1. Download the [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle login) and put the 9 CSV files in `data/raw/`.
+1. Download the [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle login), create a `data/raw/` folder in the project, and put the 9 CSV files in it.
 2. Open this folder in VS Code and accept the recommended extensions.
 3. Run **Terminal > Run Task > 1. Setup**.
 4. Run **Python: Select Interpreter** and pick `.venv`.
 5. Run tasks **2. Load data** and **3. dbt build**, then **Definition-change test**.
 6. For the benchmark, copy `.env.example` to `.env` and add an API key for any OpenAI-compatible service. Run **4. Run benchmark**, then **5. Build report**.
 
-From a terminal: `scripts\setup.ps1`, then `scripts\run_all.ps1`. Tests need no model: `python -m pytest`.
+From a terminal:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\run_all.ps1
+```
+
+Tests need no model: `.venv\Scripts\python.exe -m pytest`.
 
 The default provider is Groq with `openai/gpt-oss-120b`. Its free plan limits requests per day, so a full run takes several days; the harness resumes where it stopped.
 
