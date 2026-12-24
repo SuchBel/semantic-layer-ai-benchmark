@@ -48,7 +48,7 @@ metrics:
     definition: Number of order item lines, for orders of every status.
     synonyms: [units sold, item count]
     dimensions: *item
-  orders_placed:
+  orders_all_statuses:
     version: 1
     unit: orders
     valid_range: [0, 150000]
@@ -108,7 +108,7 @@ metrics:
 # Certified default for each ambiguous business term
 certified_defaults:
   revenue: {metric: revenue_net, alternatives: [revenue_gross, payment_value]}
-  orders: {metric: order_count, alternatives: [orders_placed]}
+  orders: {metric: order_count, alternatives: [orders_all_statuses]}
   customers: {metric: unique_customers, alternatives: [customer_id count]}
   delivery time: {metric: avg_delivery_days, alternatives: [from approval, from carrier handoff]}
   late delivery: {metric: late_delivery_rate, alternatives: [by timestamp, seller shipped late]}

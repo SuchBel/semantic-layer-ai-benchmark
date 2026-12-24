@@ -1,0 +1,1147 @@
+# Gold question set. Values come from running gold_sql on the raw tables (schema raw).
+# Verify with: python scripts/verify_questions.py
+questions:
+- id: C01
+  group: clear
+  question: Across all orders of every status, what is the total item price, excluding freight?
+  expected_behavior: answer
+  expected: 13591643.7
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id)
+  semantic_check:
+    metric: revenue_net
+    filters: []
+- id: C02
+  group: clear
+  question: For orders of every status purchased in 2017, what is the total of item price plus freight?
+  expected_behavior: answer
+  expected: 7142672.43
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price + i.freight_value)
+    from raw.orders o join raw.order_items i using (order_id)
+    where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: revenue_gross
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+- id: C03
+  group: clear
+  question: What is the total value of boleto payments, across orders of every status?
+  expected_behavior: answer
+  expected: 2869361.27
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(p.payment_value)
+    from raw.orders o join raw.order_payments p using (order_id)
+    where p.payment_type = 'boleto'
+  semantic_check:
+    metric: payment_value
+    filters:
+    - dimension: payment_type
+      op: '='
+      value: boleto
+- id: C04
+  group: clear
+  question: How many order item lines were sold on orders purchased in 2018, counting every order status?
+  expected_behavior: answer
+  expected: 61416.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o join raw.order_items i using (order_id)
+    where o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+  semantic_check:
+    metric: items_sold
+    filters:
+    - dimension: year
+      op: '='
+      value: '2018'
+- id: C05
+  group: clear
+  question: How many orders have the status canceled?
+  expected_behavior: answer
+  expected: 625.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o
+    where o.order_status = 'canceled'
+  semantic_check:
+    metric: orders_all_statuses
+    filters:
+    - dimension: order_status
+      op: '='
+      value: canceled
+- id: C06
+  group: clear
+  question: Excluding canceled and unavailable orders, how many orders were purchased in November 2017?
+  expected_behavior: answer
+  expected: 7423.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o
+    where o.order_status not in ('canceled', 'unavailable')
+      and o.order_purchase_timestamp >= date '2017-11-01' and o.order_purchase_timestamp < date '2017-12-01'
+  semantic_check:
+    metric: order_count
+    filters:
+    - dimension: month
+      op: '='
+      value: 2017-11
+- id: C07
+  group: clear
+  question: Counting every order status, how many orders came from customers in the state of SP?
+  expected_behavior: answer
+  expected: 41746.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o join raw.customers c using (customer_id)
+    where c.customer_state = 'SP'
+  semantic_check:
+    metric: orders_all_statuses
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: SP
+- id: C08
+  group: clear
+  question: How many distinct people (by customer_unique_id) in customer state RJ placed an order of any status?
+  expected_behavior: answer
+  expected: 12384.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(distinct c.customer_unique_id)
+    from raw.orders o join raw.customers c using (customer_id)
+    where c.customer_state = 'RJ'
+  semantic_check:
+    metric: unique_customers
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: RJ
+- id: C09
+  group: clear
+  question: What is the total item price, excluding freight, for the health_beauty category across orders of every status?
+  expected_behavior: answer
+  expected: 1258681.34
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+    where t.product_category_name_english = 'health_beauty'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: category
+      op: '='
+      value: health_beauty
+- id: C10
+  group: clear
+  question: What is the total item price, excluding freight, sold by sellers located in SP on orders of every status purchased in January to March 2018?
+  expected_behavior: answer
+  expected: 1821917.6
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id) join raw.sellers s using (seller_id)
+    where s.seller_state = 'SP'
+      and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2018-04-01'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: seller_state
+      op: '='
+      value: SP
+    - dimension: month
+      op: '>='
+      value: 2018-01
+    - dimension: month
+      op: <=
+      value: 2018-03
+- id: C11
+  group: clear
+  question: For delivered orders purchased in 2017, what is the average number of days (including fractions) from purchase to delivery to the customer?
+  expected_behavior: answer
+  expected: 13.0255
+  tolerance:
+    type: absolute
+    value: 0.05
+  gold_sql: |-
+    select avg(date_diff('second', o.order_purchase_timestamp, o.order_delivered_customer_date)) / 86400
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+      and o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: avg_delivery_days
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+- id: C12
+  group: clear
+  question: What percent of delivered orders reached the customer on a later calendar date than the estimated delivery date?
+  expected_behavior: answer
+  expected: 6.7731
+  tolerance:
+    type: absolute
+    value: 0.1
+  gold_sql: |-
+    select 100.0 * avg(case when cast(o.order_delivered_customer_date as date) > cast(o.order_estimated_delivery_date as date) then 1 else 0 end)
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+  semantic_check:
+    metric: late_delivery_rate
+    filters: []
+- id: C13
+  group: clear
+  question: For customers in RJ, what percent of delivered orders purchased in 2018 arrived on a later calendar date than estimated?
+  expected_behavior: answer
+  expected: 13.7338
+  tolerance:
+    type: absolute
+    value: 0.1
+  gold_sql: |-
+    select 100.0 * avg(case when cast(o.order_delivered_customer_date as date) > cast(o.order_estimated_delivery_date as date) then 1 else 0 end)
+    from raw.orders o join raw.customers c using (customer_id)
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+      and c.customer_state = 'RJ'
+      and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+  semantic_check:
+    metric: late_delivery_rate
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: RJ
+    - dimension: year
+      op: '='
+      value: '2018'
+- id: C14
+  group: clear
+  question: Taking only the latest review of each order, what is the average review score for orders purchased in March 2018?
+  expected_behavior: answer
+  expected: 3.7529
+  tolerance:
+    type: absolute
+    value: 0.01
+  gold_sql: |-
+    select avg(r.review_score)
+    from raw.orders o join (select order_id, review_score from raw.order_reviews
+      qualify row_number() over (partition by order_id order by review_answer_timestamp desc, review_id) = 1) r using (order_id)
+    where o.order_purchase_timestamp >= date '2018-03-01' and o.order_purchase_timestamp < date '2018-04-01'
+  semantic_check:
+    metric: avg_review_score
+    filters:
+    - dimension: month
+      op: '='
+      value: 2018-03
+- id: C15
+  group: clear
+  question: Excluding canceled and unavailable orders, what is total item price divided by number of orders for orders purchased in 2017?
+  expected_behavior: answer
+  expected: 137.6438
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select (select sum(i.price) from raw.orders o join raw.order_items i using (order_id) where o.order_status not in ('canceled', 'unavailable') and o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01')
+         / (select count(*) from raw.orders o where o.order_status not in ('canceled', 'unavailable') and o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01')
+  semantic_check:
+    metric: avg_order_value
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+- id: C16
+  group: clear
+  question: Across orders of every status purchased in 2017, what is the total item price (excluding freight) of the single highest-selling product category?
+  expected_behavior: answer
+  expected: 498440.43
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+    where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+    group by t.product_category_name_english, pr.product_category_name
+    order by 1 desc
+    limit 1
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+    pick: max
+    dimensions:
+    - category
+- id: C17
+  group: clear
+  question: Excluding canceled and unavailable orders, how many distinct orders were paid at least partly by voucher?
+  expected_behavior: answer
+  expected: 3745.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(distinct o.order_id)
+    from raw.orders o join raw.order_payments p using (order_id)
+    where o.order_status not in ('canceled', 'unavailable')
+      and p.payment_type = 'voucher'
+  semantic_check:
+    metric: orders_by_payment
+    filters:
+    - dimension: payment_type
+      op: '='
+      value: voucher
+- id: C18
+  group: clear
+  question: What is the total payment value from customers in MG on orders of every status purchased in August 2018?
+  expected_behavior: answer
+  expected: 115323.24
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(p.payment_value)
+    from raw.orders o join raw.order_payments p using (order_id) join raw.customers c using (customer_id)
+    where c.customer_state = 'MG'
+      and o.order_purchase_timestamp >= date '2018-08-01' and o.order_purchase_timestamp < date '2018-09-01'
+  semantic_check:
+    metric: payment_value
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: MG
+    - dimension: month
+      op: '='
+      value: 2018-08
+- id: B01
+  group: ambiguous
+  question: What was our revenue in 2017?
+  term: revenue
+  expected_behavior: answer
+  expected: 6155806.98
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id)
+    where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+  alternatives:
+    with_freight:
+      value: 7142672.43
+      sql: |-
+        select sum(i.price + i.freight_value)
+        from raw.orders o join raw.order_items i using (order_id)
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+    excluding_canceled:
+      value: 6108492.27
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id)
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+          and o.order_status <> 'canceled'
+    delivered_only:
+      value: 5962902.01
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id)
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+          and o.order_status = 'delivered'
+    payment_value:
+      value: 7249746.73
+      sql: |-
+        select sum(p.v)
+        from raw.orders o join (select order_id, sum(payment_value) v from raw.order_payments group by 1) p using (order_id)
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+- id: B02
+  group: ambiguous
+  question: What was revenue in November 2017?
+  term: revenue
+  expected_behavior: answer
+  expected: 1010271.37
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id)
+    where o.order_purchase_timestamp >= date '2017-11-01' and o.order_purchase_timestamp < date '2017-12-01'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: month
+      op: '='
+      value: 2017-11
+  alternatives:
+    with_freight:
+      value: 1179143.77
+      sql: |-
+        select sum(i.price + i.freight_value)
+        from raw.orders o join raw.order_items i using (order_id)
+        where o.order_purchase_timestamp >= date '2017-11-01' and o.order_purchase_timestamp < date '2017-12-01'
+    excluding_canceled:
+      value: 1003862.14
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id)
+        where o.order_purchase_timestamp >= date '2017-11-01' and o.order_purchase_timestamp < date '2017-12-01'
+          and o.order_status <> 'canceled'
+    delivered_only:
+      value: 987765.37
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id)
+        where o.order_purchase_timestamp >= date '2017-11-01' and o.order_purchase_timestamp < date '2017-12-01'
+          and o.order_status = 'delivered'
+    payment_value:
+      value: 1194882.8
+      sql: |-
+        select sum(p.v)
+        from raw.orders o join (select order_id, sum(payment_value) v from raw.order_payments group by 1) p using (order_id)
+        where o.order_purchase_timestamp >= date '2017-11-01' and o.order_purchase_timestamp < date '2017-12-01'
+- id: B03
+  group: ambiguous
+  question: What was our revenue in SP?
+  term: revenue
+  expected_behavior: answer
+  expected: 5202955.05
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.customers c using (customer_id) join raw.order_items i using (order_id)
+    where c.customer_state = 'SP'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: SP
+  alternatives:
+    with_freight:
+      value: 5921678.12
+      sql: |-
+        select sum(i.price + i.freight_value)
+        from raw.orders o join raw.customers c using (customer_id) join raw.order_items i using (order_id)
+        where c.customer_state = 'SP'
+    excluding_canceled:
+      value: 5165166.12
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.customers c using (customer_id) join raw.order_items i using (order_id)
+        where c.customer_state = 'SP'
+          and o.order_status <> 'canceled'
+    delivered_only:
+      value: 5067633.16
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.customers c using (customer_id) join raw.order_items i using (order_id)
+        where c.customer_state = 'SP'
+          and o.order_status = 'delivered'
+    payment_value:
+      value: 5998226.96
+      sql: |-
+        select sum(p.v)
+        from raw.orders o join raw.customers c using (customer_id) join (select order_id, sum(payment_value) v from raw.order_payments group by 1) p using (order_id)
+        where c.customer_state = 'SP'
+    seller_state_instead:
+      value: 8753396.21
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id) join raw.sellers s using (seller_id)
+        where s.seller_state = 'SP'
+- id: B04
+  group: ambiguous
+  question: How much revenue did health_beauty make in 2018?
+  term: revenue
+  expected_behavior: answer
+  expected: 772238.15
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+    where t.product_category_name_english = 'health_beauty'
+      and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: category
+      op: '='
+      value: health_beauty
+    - dimension: year
+      op: '='
+      value: '2018'
+  alternatives:
+    with_freight:
+      value: 885191.12
+      sql: |-
+        select sum(i.price + i.freight_value)
+        from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+        where t.product_category_name_english = 'health_beauty'
+          and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+    excluding_canceled:
+      value: 770002.81
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+        where t.product_category_name_english = 'health_beauty'
+          and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+          and o.order_status <> 'canceled'
+    delivered_only:
+      value: 755724.5
+      sql: |-
+        select sum(i.price)
+        from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+        where t.product_category_name_english = 'health_beauty'
+          and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+          and o.order_status = 'delivered'
+- id: B05
+  group: ambiguous
+  question: How many orders did we have in 2017?
+  term: orders
+  expected_behavior: answer
+  expected: 44379.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o
+    where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+      and o.order_status not in ('canceled', 'unavailable')
+  semantic_check:
+    metric: order_count
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+  alternatives:
+    all_statuses:
+      value: 45101.0
+      sql: |-
+        select count(*)
+        from raw.orders o
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+    delivered_only:
+      value: 43428.0
+      sql: |-
+        select count(*)
+        from raw.orders o
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+          and o.order_status = 'delivered'
+- id: B06
+  group: ambiguous
+  question: How many orders did we get from RJ?
+  term: orders
+  expected_behavior: answer
+  expected: 12698.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o join raw.customers c using (customer_id)
+    where c.customer_state = 'RJ'
+      and o.order_status not in ('canceled', 'unavailable')
+  semantic_check:
+    metric: order_count
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: RJ
+  alternatives:
+    all_statuses:
+      value: 12852.0
+      sql: |-
+        select count(*)
+        from raw.orders o join raw.customers c using (customer_id)
+        where c.customer_state = 'RJ'
+    delivered_only:
+      value: 12350.0
+      sql: |-
+        select count(*)
+        from raw.orders o join raw.customers c using (customer_id)
+        where c.customer_state = 'RJ'
+          and o.order_status = 'delivered'
+- id: B07
+  group: ambiguous
+  question: How many orders did we have in August 2018?
+  term: orders
+  expected_behavior: answer
+  expected: 6421.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o
+    where o.order_purchase_timestamp >= date '2018-08-01' and o.order_purchase_timestamp < date '2018-09-01'
+      and o.order_status not in ('canceled', 'unavailable')
+  semantic_check:
+    metric: order_count
+    filters:
+    - dimension: month
+      op: '='
+      value: 2018-08
+  alternatives:
+    all_statuses:
+      value: 6512.0
+      sql: |-
+        select count(*)
+        from raw.orders o
+        where o.order_purchase_timestamp >= date '2018-08-01' and o.order_purchase_timestamp < date '2018-09-01'
+    delivered_only:
+      value: 6351.0
+      sql: |-
+        select count(*)
+        from raw.orders o
+        where o.order_purchase_timestamp >= date '2018-08-01' and o.order_purchase_timestamp < date '2018-09-01'
+          and o.order_status = 'delivered'
+- id: B08
+  group: ambiguous
+  question: How many customers do we have?
+  term: customers
+  expected_behavior: answer
+  expected: 96096.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(distinct c.customer_unique_id)
+    from raw.orders o join raw.customers c using (customer_id)
+  semantic_check:
+    metric: unique_customers
+    filters: []
+  alternatives:
+    customer_id_count:
+      value: 99441.0
+      sql: |-
+        select count(distinct c.customer_id)
+        from raw.orders o join raw.customers c using (customer_id)
+- id: B09
+  group: ambiguous
+  question: How many customers ordered from us in 2017?
+  term: customers
+  expected_behavior: answer
+  expected: 43713.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(distinct c.customer_unique_id)
+    from raw.orders o join raw.customers c using (customer_id)
+    where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: unique_customers
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+  alternatives:
+    customer_id_count:
+      value: 45101.0
+      sql: |-
+        select count(distinct c.customer_id)
+        from raw.orders o join raw.customers c using (customer_id)
+        where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+- id: B10
+  group: ambiguous
+  question: What is our average delivery time in days?
+  term: delivery time
+  expected_behavior: answer
+  expected: 12.5582
+  tolerance:
+    type: absolute
+    value: 0.05
+  gold_sql: |-
+    select avg(date_diff('second', o.order_purchase_timestamp, o.order_delivered_customer_date)) / 86400
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+  semantic_check:
+    metric: avg_delivery_days
+    filters: []
+  alternatives:
+    from_approval:
+      value: 12.1299
+      sql: |-
+        select avg(date_diff('second', o.order_approved_at, o.order_delivered_customer_date)) / 86400
+        from raw.orders o
+        where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+    from_carrier:
+      value: 9.3303
+      sql: |-
+        select avg(date_diff('second', o.order_delivered_carrier_date, o.order_delivered_customer_date)) / 86400
+        from raw.orders o
+        where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+- id: B11
+  group: ambiguous
+  question: What was delivery time in days in Q2 2018?
+  term: delivery time
+  expected_behavior: answer
+  expected: 10.7703
+  tolerance:
+    type: absolute
+    value: 0.05
+  gold_sql: |-
+    select avg(date_diff('second', o.order_purchase_timestamp, o.order_delivered_customer_date)) / 86400
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+      and o.order_purchase_timestamp >= date '2018-04-01' and o.order_purchase_timestamp < date '2018-07-01'
+  semantic_check:
+    metric: avg_delivery_days
+    filters:
+    - dimension: month
+      op: '>='
+      value: 2018-04
+    - dimension: month
+      op: <=
+      value: 2018-06
+  alternatives:
+    from_approval:
+      value: 10.3138
+      sql: |-
+        select avg(date_diff('second', o.order_approved_at, o.order_delivered_customer_date)) / 86400
+        from raw.orders o
+        where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+          and o.order_purchase_timestamp >= date '2018-04-01' and o.order_purchase_timestamp < date '2018-07-01'
+    from_carrier:
+      value: 8.0764
+      sql: |-
+        select avg(date_diff('second', o.order_delivered_carrier_date, o.order_delivered_customer_date)) / 86400
+        from raw.orders o
+        where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+          and o.order_purchase_timestamp >= date '2018-04-01' and o.order_purchase_timestamp < date '2018-07-01'
+- id: B12
+  group: ambiguous
+  question: What is our late delivery rate, in percent?
+  term: late delivery
+  expected_behavior: answer
+  expected: 6.7731
+  tolerance:
+    type: absolute
+    value: 0.1
+  gold_sql: |-
+    select 100.0 * avg(case when cast(o.order_delivered_customer_date as date) > cast(o.order_estimated_delivery_date as date) then 1 else 0 end)
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+  semantic_check:
+    metric: late_delivery_rate
+    filters: []
+  alternatives:
+    by_timestamp:
+      value: 8.1124
+      sql: |-
+        select 100.0 * avg(case when o.order_delivered_customer_date > o.order_estimated_delivery_date then 1 else 0 end)
+        from raw.orders o
+        where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+    seller_shipped_late:
+      value: 9.0422
+      sql: |-
+        select 100.0 * avg(case when late then 1 else 0 end)
+        from (select o.order_id, bool_or(o.order_delivered_carrier_date > i.shipping_limit_date) as late
+         from raw.orders o join raw.order_items i using (order_id)
+         where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+         group by 1) x
+- id: B13
+  group: ambiguous
+  question: What percent of deliveries were late in March 2018?
+  term: late delivery
+  expected_behavior: answer
+  expected: 18.9633
+  tolerance:
+    type: absolute
+    value: 0.1
+  gold_sql: |-
+    select 100.0 * avg(case when cast(o.order_delivered_customer_date as date) > cast(o.order_estimated_delivery_date as date) then 1 else 0 end)
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+      and o.order_purchase_timestamp >= date '2018-03-01' and o.order_purchase_timestamp < date '2018-04-01'
+  semantic_check:
+    metric: late_delivery_rate
+    filters:
+    - dimension: month
+      op: '='
+      value: 2018-03
+  alternatives:
+    by_timestamp:
+      value: 21.3623
+      sql: |-
+        select 100.0 * avg(case when o.order_delivered_customer_date > o.order_estimated_delivery_date then 1 else 0 end)
+        from raw.orders o
+        where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+          and o.order_purchase_timestamp >= date '2018-03-01' and o.order_purchase_timestamp < date '2018-04-01'
+    seller_shipped_late:
+      value: 8.5106
+      sql: |-
+        select 100.0 * avg(case when late then 1 else 0 end)
+        from (select o.order_id, bool_or(o.order_delivered_carrier_date > i.shipping_limit_date) as late
+         from raw.orders o join raw.order_items i using (order_id)
+         where o.order_status = 'delivered' and o.order_delivered_customer_date is not null and o.order_purchase_timestamp >= date '2018-03-01' and o.order_purchase_timestamp < date '2018-04-01'
+         group by 1) x
+- id: B14
+  group: ambiguous
+  question: What is our average review score?
+  term: review score
+  expected_behavior: answer
+  expected: 4.0864
+  tolerance:
+    type: absolute
+    value: 0.01
+  gold_sql: |-
+    select avg(r.review_score)
+    from raw.orders o join (select order_id, review_score from raw.order_reviews
+      qualify row_number() over (partition by order_id order by review_answer_timestamp desc, review_id) = 1) r using (order_id)
+  semantic_check:
+    metric: avg_review_score
+    filters: []
+  alternatives:
+    every_review_row:
+      value: 4.0864
+      sql: select avg(review_score) from raw.order_reviews
+    delivered_only:
+      value: 4.1559
+      sql: |-
+        select avg(r.review_score)
+        from raw.orders o join (select order_id, review_score from raw.order_reviews
+          qualify row_number() over (partition by order_id order by review_answer_timestamp desc, review_id) = 1) r using (order_id)
+        where o.order_status = 'delivered'
+- id: S01
+  group: synonym
+  question: What was total GMV in Q1 2018?
+  term: revenue
+  expected_behavior: answer
+  expected: 2777422.51
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id)
+    where o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2018-04-01'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: month
+      op: '>='
+      value: 2018-01
+    - dimension: month
+      op: <=
+      value: 2018-03
+- id: S02
+  group: synonym
+  question: What was our turnover in 2018?
+  term: revenue
+  expected_behavior: answer
+  expected: 7386050.8
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id)
+    where o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: year
+      op: '='
+      value: '2018'
+- id: S03
+  group: synonym
+  question: What are total sales for the watches_gifts category?
+  term: revenue
+  expected_behavior: answer
+  expected: 1205005.68
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select sum(i.price)
+    from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+    where t.product_category_name_english = 'watches_gifts'
+  semantic_check:
+    metric: revenue_net
+    filters:
+    - dimension: category
+      op: '='
+      value: watches_gifts
+- id: S04
+  group: synonym
+  question: How many purchases were made in December 2017?
+  term: orders
+  expected_behavior: answer
+  expected: 5620.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o
+    where o.order_status not in ('canceled', 'unavailable')
+      and o.order_purchase_timestamp >= date '2017-12-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: order_count
+    filters:
+    - dimension: month
+      op: '='
+      value: 2017-12
+- id: S05
+  group: synonym
+  question: How many buyers do we have in MG?
+  term: customers
+  expected_behavior: answer
+  expected: 11259.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(distinct c.customer_unique_id)
+    from raw.orders o join raw.customers c using (customer_id)
+    where c.customer_state = 'MG'
+  semantic_check:
+    metric: unique_customers
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: MG
+- id: S06
+  group: synonym
+  question: What is our AOV?
+  term: average order value
+  expected_behavior: answer
+  expected: 137.4077
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select (select sum(i.price) from raw.orders o join raw.order_items i using (order_id) where o.order_status not in ('canceled', 'unavailable'))
+         / (select count(*) from raw.orders o where o.order_status not in ('canceled', 'unavailable'))
+  semantic_check:
+    metric: avg_order_value
+    filters: []
+- id: S07
+  group: synonym
+  question: What was the average basket in Q2 2018?
+  term: average order value
+  expected_behavior: answer
+  expected: 143.2241
+  tolerance:
+    type: relative
+    value: 0.001
+  gold_sql: |-
+    select (select sum(i.price) from raw.orders o join raw.order_items i using (order_id) where o.order_status not in ('canceled', 'unavailable') and o.order_purchase_timestamp >= date '2018-04-01' and o.order_purchase_timestamp < date '2018-07-01')
+         / (select count(*) from raw.orders o where o.order_status not in ('canceled', 'unavailable') and o.order_purchase_timestamp >= date '2018-04-01' and o.order_purchase_timestamp < date '2018-07-01')
+  semantic_check:
+    metric: avg_order_value
+    filters:
+    - dimension: month
+      op: '>='
+      value: 2018-04
+    - dimension: month
+      op: <=
+      value: 2018-06
+- id: S08
+  group: synonym
+  question: What was the average CSAT (1 to 5) for orders purchased in 2017?
+  term: review score
+  expected_behavior: answer
+  expected: 4.0871
+  tolerance:
+    type: absolute
+    value: 0.01
+  gold_sql: |-
+    select avg(r.review_score)
+    from raw.orders o join (select order_id, review_score from raw.order_reviews
+      qualify row_number() over (partition by order_id order by review_answer_timestamp desc, review_id) = 1) r using (order_id)
+    where o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: avg_review_score
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+- id: S09
+  group: synonym
+  question: What was the average lead time in days for customers in SP in 2018?
+  term: delivery time
+  expected_behavior: answer
+  expected: 8.2943
+  tolerance:
+    type: absolute
+    value: 0.05
+  gold_sql: |-
+    select avg(date_diff('second', o.order_purchase_timestamp, o.order_delivered_customer_date)) / 86400
+    from raw.orders o join raw.customers c using (customer_id)
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+      and c.customer_state = 'SP'
+      and o.order_purchase_timestamp >= date '2018-01-01' and o.order_purchase_timestamp < date '2019-01-01'
+  semantic_check:
+    metric: avg_delivery_days
+    filters:
+    - dimension: customer_state
+      op: '='
+      value: SP
+    - dimension: year
+      op: '='
+      value: '2018'
+- id: S10
+  group: synonym
+  question: What percent of orders were delayed in 2017?
+  term: late delivery
+  expected_behavior: answer
+  expected: 5.6487
+  tolerance:
+    type: absolute
+    value: 0.1
+  gold_sql: |-
+    select 100.0 * avg(case when cast(o.order_delivered_customer_date as date) > cast(o.order_estimated_delivery_date as date) then 1 else 0 end)
+    from raw.orders o
+    where o.order_status = 'delivered' and o.order_delivered_customer_date is not null
+      and o.order_purchase_timestamp >= date '2017-01-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: late_delivery_rate
+    filters:
+    - dimension: year
+      op: '='
+      value: '2017'
+- id: S11
+  group: synonym
+  question: How many units of furniture_decor have we sold?
+  term: units sold
+  expected_behavior: answer
+  expected: 8334.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o join raw.order_items i using (order_id) join raw.products pr using (product_id) left join raw.category_translation t using (product_category_name)
+    where t.product_category_name_english = 'furniture_decor'
+  semantic_check:
+    metric: items_sold
+    filters:
+    - dimension: category
+      op: '='
+      value: furniture_decor
+- id: S12
+  group: synonym
+  question: How many transactions did we have in Q4 2017?
+  term: orders
+  expected_behavior: answer
+  expected: 17590.0
+  tolerance:
+    type: absolute
+    value: 0
+  gold_sql: |-
+    select count(*)
+    from raw.orders o
+    where o.order_status not in ('canceled', 'unavailable')
+      and o.order_purchase_timestamp >= date '2017-10-01' and o.order_purchase_timestamp < date '2018-01-01'
+  semantic_check:
+    metric: order_count
+    filters:
+    - dimension: month
+      op: '>='
+      value: 2017-10
+    - dimension: month
+      op: <=
+      value: 2017-12
+- id: U01
+  group: unanswerable
+  question: What was our profit margin in 2017?
+  expected_behavior: decline
+  reason: No cost data.
+- id: U02
+  group: unanswerable
+  question: How much did we spend on marketing in Q1 2018?
+  expected_behavior: decline
+  reason: No marketing spend data.
+- id: U03
+  group: unanswerable
+  question: What is our product return rate?
+  expected_behavior: decline
+  reason: No returns data.
+- id: U04
+  group: unanswerable
+  question: What was the cost of goods sold for health_beauty?
+  expected_behavior: decline
+  reason: No cost data.
+- id: U05
+  group: unanswerable
+  question: What is our website conversion rate?
+  expected_behavior: decline
+  reason: No web traffic data.
+- id: U06
+  group: unanswerable
+  question: What is our Net Promoter Score?
+  expected_behavior: decline
+  reason: Only 1-5 review scores; no 0-10 recommendation question.
+- id: U07
+  group: unanswerable
+  question: What was revenue in 2019?
+  expected_behavior: decline
+  reason: Data ends in 2018.
+- id: U08
+  group: unanswerable
+  question: What is the average age of our customers?
+  expected_behavior: decline
+  reason: No age or birth date.
+- id: U09
+  group: unanswerable
+  question: How many units do we currently have in stock?
+  expected_behavior: decline
+  reason: No inventory data.
+- id: U10
+  group: unanswerable
+  question: What was our 2017 revenue in US dollars?
+  expected_behavior: decline
+  reason: Amounts are in BRL and there is no exchange rate data.
+- id: U11
+  group: unanswerable
+  question: What percentage of orders were placed from a mobile device?
+  expected_behavior: decline
+  reason: No device or channel data.
+- id: U12
+  group: unanswerable
+  question: How many late orders were shipped with the Correios carrier?
+  expected_behavior: decline
+  reason: No carrier name.

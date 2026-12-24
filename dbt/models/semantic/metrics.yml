@@ -17,8 +17,8 @@ metrics:
     label: Items sold
     type: simple
     type_params: {measure: m_items}
-  - name: orders_placed
-    label: Orders placed (every status)
+  - name: orders_all_statuses
+    label: Orders of every status
     type: simple
     type_params: {measure: m_orders}
   - name: order_count

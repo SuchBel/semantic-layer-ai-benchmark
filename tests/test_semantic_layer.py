@@ -61,7 +61,7 @@ def test_unknown_metric_is_rejected(layer):
     ("revenue_net", 13591643.70),
     ("revenue_gross", 15843553.24),
     ("payment_value", 16008872.12),
-    ("orders_placed", 99441),
+    ("orders_all_statuses", 99441),
     ("order_count", 98207),
     ("unique_customers", 96096),
     ("avg_delivery_days", 12.5582),
