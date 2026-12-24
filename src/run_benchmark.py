@@ -36,10 +36,22 @@ def load_questions(ids=None) -> list[dict]:
     return [q for row in zip_longest(*groups.values()) for q in row if q]
 
 
-def done_keys(path: Path) -> set:
+def done_records(path: Path) -> dict:
     if not path.exists():
-        return set()
-    return {json.loads(line)["key"] for line in path.read_text(encoding="utf-8").splitlines() if line}
+        return {}
+    records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    return {r["key"]: r for r in records}
+
+
+def describe(record: dict, verbose: bool) -> str:
+    response = record["response"]
+    mark = "ok " if record["score"]["correct"] else "BAD"
+    answer = "declined" if response["declined"] else response["answer"]
+    tokens = response["prompt_tokens"] + response["completion_tokens"]
+    line = f"{mark} {record['id']} {record['agent']}  answer={answer}  tokens={tokens}"
+    if verbose:
+        line += f"\n      definition: {response['definition_used'] or 'none stated'}"
+    return line
 
 
 def plan(phase: str) -> list[tuple[int, float]]:
@@ -48,10 +60,11 @@ def plan(phase: str) -> list[tuple[int, float]]:
     return {"primary": primary, "consistency": repeats, "all": primary + repeats}[phase]
 
 
-def run(agents: dict, questions: list, llm, phase: str, layer_version: int, results: Path = RESULTS) -> tuple[int, int]:
+def run(agents: dict, questions: list, llm, phase: str, layer_version: int, results: Path = RESULTS,
+        verbose: bool = False) -> tuple[int, int]:
     """Returns (finished, total). Stops cleanly when a daily limit is reached."""
     results.parent.mkdir(parents=True, exist_ok=True)
-    finished = done_keys(results)
+    finished = done_records(results)
     tasks = [(run_no, temp, q, name) for run_no, temp in plan(phase) for q in questions for name in agents]
     model = llm.config["model"]
     complete = 0
@@ -59,6 +72,8 @@ def run(agents: dict, questions: list, llm, phase: str, layer_version: int, resu
         key = f"{model}|v{layer_version}|run{run_no}|{question['id']}|{name}"
         if key in finished:
             complete += 1
+            if verbose:  # replay a stored answer, for demos
+                print(f"[stored] {describe(finished[key], verbose)}")
             continue
         try:
             response = agents[name].answer(question["question"], llm, temperature=temperature, sample=f"run{run_no}")
@@ -74,9 +89,7 @@ def run(agents: dict, questions: list, llm, phase: str, layer_version: int, resu
         with results.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, default=str) + "\n")
         complete += 1
-        mark = "ok " if record["score"]["correct"] else "BAD"
-        tokens = response["prompt_tokens"] + response["completion_tokens"]
-        print(f"[{complete}/{len(tasks)}] {mark} {question['id']} {name}  answer={'declined' if response['declined'] else response['answer']}  tokens={tokens}")
+        print(f"[{complete}/{len(tasks)}] {describe(record, verbose)}")
     return complete, len(tasks)
 
 
@@ -95,7 +108,8 @@ def main() -> int:
     names = [n.strip().upper() for n in args.agents.split(",")]
     agents = {n: SemanticAgent(layer) if n == "C" else SqlAgent(n) for n in names}
     questions = load_questions(args.ids.split(",") if args.ids else None)
-    complete, total = run(agents, questions, llm, args.phase, layer.catalog["layer_version"])
+    complete, total = run(agents, questions, llm, args.phase, layer.catalog["layer_version"],
+                          verbose=bool(args.ids))
     requests, tokens = llm.usage_since(86400)
     print(f"\n{complete} of {total} done. Last 24 hours: {requests} requests, {tokens:,} tokens.")
     return 0 if complete == total else 2
