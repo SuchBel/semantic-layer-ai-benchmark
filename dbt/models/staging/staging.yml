@@ -1,0 +1,56 @@
+models:
+  - name: stg_orders
+    description: One row per order, with clearer timestamp names.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [delivered, shipped, canceled, unavailable, invoiced, processing, created, approved]
+  - name: stg_order_items
+    description: One row per item line.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_orders'), field: order_id}}
+      - name: product_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_products'), field: product_id}}
+      - name: seller_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_sellers'), field: seller_id}}
+  - name: stg_order_payments
+    description: One row per payment. An order can have several.
+    columns:
+      - name: payment_key
+        data_tests: [unique, not_null]
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [credit_card, boleto, voucher, debit_card, not_defined]
+  - name: stg_order_reviews
+    description: One row per review and order. review_id repeats across orders.
+    columns:
+      - name: review_score
+        data_tests:
+          - accepted_values: {arguments: {values: [1, 2, 3, 4, 5], quote: false}}
+  - name: stg_customers
+    description: One row per customer_id, which is issued per order.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+  - name: stg_sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+  - name: stg_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]

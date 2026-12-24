@@ -1,0 +1,52 @@
+models:
+  - name: fct_orders
+    description: One row per order, any status. Amounts in BRL.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Issued per order. Not a person.
+      - name: customer_unique_id
+        description: Identifies a person across orders.
+        data_tests: [not_null]
+      - name: item_price
+        description: Sum of item prices, without freight. 0 when the order has no items.
+      - name: freight_value
+        description: Sum of freight charges.
+      - name: payment_value
+        description: Sum of payments. Can differ from item_price + freight_value.
+      - name: review_score
+        description: Score of the latest review for the order. Null when unreviewed.
+  - name: fct_order_items
+    description: One row per item line.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+  - name: fct_payments
+    description: One row per payment.
+    columns:
+      - name: payment_key
+        data_tests: [unique, not_null]
+  - name: fct_delivery
+    description: One row per delivered order with a delivery timestamp.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: days_from_purchase
+        description: Fractional days from purchase to customer delivery.
+        data_tests: [not_null]
+      - name: days_from_approval
+        description: Fractional days from payment approval to customer delivery.
+      - name: days_from_carrier
+        description: Fractional days from carrier handoff to customer delivery.
+      - name: is_late_by_date
+        description: Delivered on a later calendar date than estimated.
+      - name: is_late_by_timestamp
+        description: Delivered after midnight at the start of the estimated date.
+      - name: is_seller_shipped_late
+        description: Seller handed any item to the carrier after its shipping limit.
+  - name: dim_customers
+    description: One row per unique customer.
+    columns:
+      - name: customer_unique_id
+        data_tests: [unique, not_null]
