@@ -13,3 +13,5 @@ __pycache__/
 # Step 0 trial files, not part of the project
 spikes/
 scripts/check_machine.ps1
+# Local databases
+warehouse/

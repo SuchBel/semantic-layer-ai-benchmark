@@ -5,3 +5,5 @@ metricflow==0.214.0
 duckdb==2.0.1
 pytest==9.2.0
 pyyaml==6.0.5
+openai==3.76.1
+python-dotenv==1.2.4
