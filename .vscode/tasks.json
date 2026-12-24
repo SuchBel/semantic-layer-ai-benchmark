@@ -1,0 +1,108 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. Setup",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/setup.ps1"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONUTF8": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "2. Load data",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "src/load_raw.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONUTF8": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "3. dbt build",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/dbt.exe",
+      "args": [
+        "build",
+        "--profiles-dir",
+        "."
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/dbt",
+        "env": {
+          "PYTHONUTF8": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Run benchmark",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "src/run_benchmark.py",
+        "--phase",
+        "all"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONUTF8": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "5. Build report",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "src/build_report.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONUTF8": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Definition-change test",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "src/definition_change.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONUTF8": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}

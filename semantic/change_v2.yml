@@ -1,0 +1,8 @@
+# The definition change used by the definition-change test. Version 1 stays certified in the repo.
+metric: revenue_net
+version: 2
+layer_version: 2
+date: "2026-12-24"
+filter: "{{ Dimension('sales_order__order_status') }} != 'canceled'"
+definition: Sum of item prices, excluding freight, for orders of every status except canceled.
+change: Revenue excludes canceled orders.

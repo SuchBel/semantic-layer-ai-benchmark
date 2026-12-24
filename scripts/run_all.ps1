@@ -30,6 +30,7 @@ function Step($label, $dir, [scriptblock]$cmd) {
 Step 'Load raw CSVs' $root { & $py src\load_raw.py }
 Step 'dbt build' (Join-Path $root 'dbt') { & $dbt build --profiles-dir . }
 Step 'pytest' $root { & $py -m pytest -q }
+Step 'Definition-change test' $root { & $py src\definition_change.py }
 
 Add-Content -Path $log -Value "`nRESULT: OK" -Encoding UTF8
 Write-Host "`nRESULT: OK"

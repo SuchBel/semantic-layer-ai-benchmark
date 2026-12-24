@@ -15,3 +15,7 @@ spikes/
 scripts/check_machine.ps1
 # Local databases
 warehouse/
+# Version-2 copy made by the definition-change test
+build/
+# Staging copy of the VS Code files; the real ones live in .vscode/
+vscode_setup/

@@ -1,0 +1,64 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Load raw data",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/load_raw.py",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "One question (all three agents)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/run_benchmark.py",
+      "args": [
+        "--ids",
+        "${input:questionId}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Full benchmark",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/run_benchmark.py",
+      "args": [
+        "--phase",
+        "all"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Definition-change test",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/definition_change.py",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Build report",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/build_report.py",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "questionId",
+      "type": "promptString",
+      "description": "Question id (see questions.yaml)",
+      "default": "B01"
+    }
+  ]
+}
