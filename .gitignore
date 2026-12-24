@@ -1,0 +1,15 @@
+.venv/
+.env
+data/raw/
+*.duckdb
+*.duckdb.wal
+.llm_cache/
+logs/
+target/
+dbt_packages/
+.user.yml
+__pycache__/
+.pytest_cache/
+# Step 0 trial files, not part of the project
+spikes/
+scripts/check_machine.ps1
